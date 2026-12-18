@@ -21,7 +21,7 @@ export const PUT: APIRoute = apiRouteWithAuth(async (request, principal) => {
   const findings = validateGraph(body.nodes as never[], body.edges as never[]);
   const result = await persistWorkflowVersion(db, { principal, workflowId, matterId: current.scope.matterId!, definition, expectedRevision: body.expectedRevision ?? current.scope.revision, policyVersion: body.policyVersion ?? current.scope.policyVersion, environment: body.environment ?? current.scope.environment, status: "DRAFT", action: "SAVE_DRAFT", state: "authorized", reason: findings.length ? "draft saved with validation findings" : "draft saved and server-validated" });
   if (!result.ok) return result.response;
-  return new Response(JSON.stringify({ ok: true, status: findings.some((item) => item.severity === "error") ? "VALIDATION_BLOCKED" : "SAVED_SERVER", findings, ...result }), { status: 200, headers: headers() });
+  return new Response(JSON.stringify({ status: findings.some((item) => item.severity === "error") ? "VALIDATION_BLOCKED" : "SAVED_SERVER", findings, ...result }), { status: 200, headers: headers() });
 }, env as unknown as Record<string, unknown>);
 
 function headers() { return { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }; }

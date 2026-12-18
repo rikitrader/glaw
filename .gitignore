@@ -47,3 +47,6 @@ departments/hanke-economics/runs/
 **/.mf/
 **/.dev.vars
 **/*.log
+
+# Astro/Cloudflare build output (astro build)
+.cloudflare/

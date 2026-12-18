@@ -1,12 +1,11 @@
 import type { APIRoute } from "astro";
 import { env } from "cloudflare:workers";
+import type { ControlPlaneDb } from "../../lib/control-plane/db";
 import { validateHaeisRunPayload, type HaeisRunPayload } from "../../lib/hanke-validation";
 
 export const prerender = false;
 
-type HaeisDb = {
-  prepare: (sql: string) => { bind: (...values: unknown[]) => { run: () => Promise<unknown>; all: <T>() => Promise<{ results: T[] }> }; first: <T>() => Promise<T | null> };
-};
+type HaeisDb = Pick<ControlPlaneDb, "prepare">;
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8" } });
 
@@ -33,11 +32,13 @@ export const POST: APIRoute = async ({ request }) => {
   try { payload = await request.json(); } catch { return json({ ok: false, status: "invalid_json" }, 400); }
   const validationErrors = validateHaeisRunPayload(payload);
   if (validationErrors.length) return json({ ok: false, status: "invalid_payload", errors: validationErrors }, 400);
+  const { gate_records: gateRecords, events } = payload;
+  if (!gateRecords || !events) return json({ ok: false, status: "invalid_payload", errors: ["gate_records and events are required"] }, 400);
   const reviewStatus = payload.review?.status ?? "PENDING";
   const now = new Date().toISOString();
   const db = bindings.GLAW_DB;
   await db.prepare("INSERT INTO hanke_runs (run_id, organization_id, matter_id, workflow_id, status, review_status, reviewer_id, review_note, reviewed_at, payload_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(run_id) DO UPDATE SET status = excluded.status, review_status = excluded.review_status, reviewer_id = excluded.reviewer_id, review_note = excluded.review_note, reviewed_at = excluded.reviewed_at, payload_json = excluded.payload_json, updated_at = excluded.updated_at").bind(payload.run_id, payload.organization_id, payload.matter_id ?? null, payload.workflow_id, payload.status, reviewStatus, payload.review?.reviewer_id ?? null, payload.review?.note ?? null, reviewStatus === "PENDING" ? null : now, JSON.stringify(payload), now, now).run();
-  for (const [gateId, gate] of Object.entries(payload.gate_records)) await db.prepare("INSERT INTO hanke_gate_records (run_id, gate_id, status, owner, evidence_ids_json, reason, recorded_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(run_id, gate_id) DO UPDATE SET status = excluded.status, owner = excluded.owner, evidence_ids_json = excluded.evidence_ids_json, reason = excluded.reason, recorded_at = excluded.recorded_at").bind(payload.run_id, gateId, gate.status, gate.owner, JSON.stringify(gate.evidence_ids), gate.reason ?? null, now).run();
-  for (const event of payload.events) await db.prepare("INSERT OR REPLACE INTO hanke_run_events (run_id, sequence, event_type, payload_json, recorded_at) VALUES (?, ?, ?, ?, ?)").bind(payload.run_id, event.sequence, event.type, JSON.stringify(event.payload ?? {}), now).run();
+  for (const [gateId, gate] of Object.entries(gateRecords)) await db.prepare("INSERT INTO hanke_gate_records (run_id, gate_id, status, owner, evidence_ids_json, reason, recorded_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(run_id, gate_id) DO UPDATE SET status = excluded.status, owner = excluded.owner, evidence_ids_json = excluded.evidence_ids_json, reason = excluded.reason, recorded_at = excluded.recorded_at").bind(payload.run_id, gateId, gate.status, gate.owner, JSON.stringify(gate.evidence_ids), gate.reason ?? null, now).run();
+  for (const event of events) await db.prepare("INSERT OR REPLACE INTO hanke_run_events (run_id, sequence, event_type, payload_json, recorded_at) VALUES (?, ?, ?, ?, ?)").bind(payload.run_id, event.sequence, event.type, JSON.stringify(event.payload ?? {}), now).run();
   return json({ ok: true, run_id: payload.run_id, status: payload.status, persisted_at: now }, 201);
 };

@@ -22,7 +22,7 @@ export const POST: APIRoute = apiRouteWithAuth(async (request, principal) => {
   if (findings.some((item) => item.severity === "error")) return new Response(JSON.stringify({ ok: false, status: "BLOCK", findings, reason: "workflow cannot be published until blocking validation findings are resolved" }), { status: 422, headers: headers() });
   const result = await persistWorkflowVersion(db, { principal, workflowId, matterId: current.scope.matterId!, definition, expectedRevision: body.expectedRevision ?? current.scope.revision, policyVersion: body.policyVersion ?? current.scope.policyVersion, environment: body.environment ?? current.scope.environment, status: "DRAFT", action: "REQUEST_PUBLISH", state: "approval_required", reason: "publish request recorded; human approval is required before activation" });
   if (!result.ok) return result.response;
-  return new Response(JSON.stringify({ ok: true, status: "APPROVAL_REQUIRED", findings, ...result }), { status: 202, headers: headers() });
+  return new Response(JSON.stringify({ status: "APPROVAL_REQUIRED", findings, ...result }), { status: 202, headers: headers() });
 }, env as unknown as Record<string, unknown>);
 
 function headers() { return { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }; }

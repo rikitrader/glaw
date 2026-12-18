@@ -28,12 +28,14 @@ const evidence = [
   ["EVD-0045", "Precedent motion", "Firm precedent", "Verified", "v3 · hash bound"]
 ];
 
+type MatterSnapshot = { tasks?: Array<{ task_key: string; state: string; assigned_agent?: string }>; evidence?: Array<{ id: string; source_id: string; validation_state: string; privilege_class: string }>; claims?: Array<{ id: string; proposition: string; status: string }> };
+
 export default function MatterRoom() {
   const [tab, setTab] = useState("overview");
   const [selectedEvidence, setSelectedEvidence] = useState(evidence[0][0]);
-  const [snapshot, setSnapshot] = useState<{ tasks?: Array<{ task_key: string; state: string; assigned_agent?: string }>; evidence?: Array<{ id: string; source_id: string; validation_state: string; privilege_class: string }>; claims?: Array<{ id: string; proposition: string; status: string }> } | null>(null);
+  const [snapshot, setSnapshot] = useState<MatterSnapshot | null>(null);
   const [freshness, setFreshness] = useState("static baseline");
-  useEffect(() => { fetch("/api/matters/matter-local-001/snapshot", { credentials: "include" }).then((response) => response.ok ? response.json() : null).then((body) => { if (body?.ok) { setSnapshot(body); setFreshness("verified live snapshot"); } }).catch(() => setFreshness("snapshot unavailable")); }, []);
+  useEffect(() => { fetch("/api/matters/matter-local-001/snapshot", { credentials: "include" }).then((response) => response.ok ? response.json() as Promise<(MatterSnapshot & { ok?: boolean }) | null> : null).then((body) => { if (body?.ok) { setSnapshot(body); setFreshness("verified live snapshot"); } }).catch(() => setFreshness("snapshot unavailable")); }, []);
 
   return <div className="matter-room">
     <div className="room-tabs" role="tablist" aria-label="Matter views">

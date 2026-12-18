@@ -45,3 +45,45 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ripgrep
           bash test/run-all.sh
+
+  # Every side app in scripts/ci/package-manifest-allowlist.txt that has a check, build or test: each one installs
+  # from its lockfile (an app that declares dependencies with no lockfile fails) and runs all of its checks. A red step
+  # fails the build (no `|| true`). Dependency PRs (dependabot) run this too.
+  npm-apps:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: control-plane
+            steps: "npm run check < /dev/null && npm run build"
+          - app: x402
+            steps: "npm test"
+          - app: workers/glaw-global-judicial-mesh
+            steps: "npm run typecheck && npm test"
+          - app: workers/glaw-global-judicial-mesh/dashboard
+            steps: "npm run check < /dev/null && npm run build"
+          - app: departments/hanke-economics
+            steps: "npm run typecheck && npm test"
+          - app: departments/property-claims
+            steps: "npm run typecheck && npm test"
+          - app: training-gym
+            steps: "npm test"
+    name: npm app (${{ matrix.app }})
+    defaults:
+      run:
+        working-directory: ${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@v6.0.3
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install (lockfile only)
+        run: |
+          if [ -f package-lock.json ]; then npm ci --no-audit --no-fund
+          elif node -e 'const p=require("./package.json"); process.exit(Object.keys({...p.dependencies,...p.devDependencies}).length ? 1 : 0)'; then echo "no dependencies: nothing to install"
+          else echo "package.json declares dependencies but has no package-lock.json" >&2; exit 1; fi
+      - name: Type check, build and tests
+        run: ${{ matrix.steps }}
+        env:
+          CI: 'true'
