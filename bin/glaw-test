@@ -35,7 +35,7 @@ fi
 echo "═══ GLAW SKILL-CONTRACT TEST ═══"
 total=0
 # departments/*/skills/ are department capability specs (own schema + TS tests), not /glaw-* commands.
-for f in $(find -H "$GLAW" -name SKILL.md -not -path "$GLAW/departments/*" | sort); do
+for f in $(find -H "$GLAW" -name SKILL.md -not -path "$GLAW/departments/*" -not -path "*/node_modules/*" | sort); do
   rel="${f#$GLAW/}"
   dir="${rel%/SKILL.md}"
   total=$((total+1))
@@ -121,7 +121,7 @@ def skill_name(path):
 
 skills = {}
 for path in sorted(root.rglob("SKILL.md")):
-    if ".git" in path.parts:
+    if ".git" in path.parts or "node_modules" in path.parts:  # installed npm packages ship their own SKILL.md
         continue
     name = skill_name(path)
     if name and name not in skills:

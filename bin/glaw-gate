@@ -359,7 +359,7 @@ def skill_name(path):
 def skill_path_for(command):
     matches = []
     for path in root.rglob("SKILL.md"):
-        if ".git" in path.parts:
+        if ".git" in path.parts or "node_modules" in path.parts:  # installed npm packages ship their own SKILL.md
             continue
         if skill_name(path) == command:
             matches.append(path)

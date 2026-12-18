@@ -28,11 +28,11 @@ fi
 
 # ---- 1. SKILLS RESOLVE ----
 echo "[1/3] skills resolve"
-src_skills=$(find -H "$GLAW" -name SKILL.md | wc -l | tr -d ' ')
+src_skills=$(find -H "$GLAW" -name SKILL.md -not -path "*/node_modules/*" | wc -l | tr -d ' ')
 deployed=$(ls -d "$ROOT"/glaw-*/ 2>/dev/null | wc -l | tr -d ' ')
 # every source SKILL.md has name + description
 nf=0
-for f in $(find -H "$GLAW" -name SKILL.md); do
+for f in $(find -H "$GLAW" -name SKILL.md -not -path "*/node_modules/*"); do
   grep -q '^name:' "$f" && grep -q '^description:' "$f" || { bad "missing frontmatter: ${f#$GLAW/}"; nf=$((nf+1)); }
 done
 [ "$nf" = 0 ] && ok "$src_skills source SKILL.md files, all have name+description"
@@ -804,7 +804,7 @@ def skill_name(path: pathlib.Path) -> str:
 
 skill_paths: dict[str, list[pathlib.Path]] = {}
 for path in glaw.rglob("SKILL.md"):
-    if ".git" in path.parts:
+    if ".git" in path.parts or "node_modules" in path.parts:  # installed npm packages ship their own SKILL.md
         continue
     name = skill_name(path)
     if name:

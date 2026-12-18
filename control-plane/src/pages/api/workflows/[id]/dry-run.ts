@@ -22,7 +22,7 @@ export const POST: APIRoute = apiRouteWithAuth(async (request, principal) => {
   if (findings.some((item) => item.severity === "error")) return new Response(JSON.stringify({ ok: false, status: "BLOCK", sideEffects: "NONE", findings }), { status: 422, headers: headers() });
   const result = await persistWorkflowVersion(db, { principal, workflowId, matterId: current.scope.matterId!, definition, expectedRevision: body.expectedRevision ?? current.scope.revision, policyVersion: body.policyVersion ?? current.scope.policyVersion, environment: "sandbox", status: "DRAFT", action: "PREPARE_DRY_RUN", state: "authorized", reason: "dry run prepared; no model, tool, or external side effect has executed" });
   if (!result.ok) return result.response;
-  return new Response(JSON.stringify({ ok: true, status: "DRY_RUN_PREPARED", sideEffects: "NONE", runId: result.commandId, findings, ...result }), { status: 201, headers: headers() });
+  return new Response(JSON.stringify({ status: "DRY_RUN_PREPARED", sideEffects: "NONE", runId: result.commandId, findings, ...result }), { status: 201, headers: headers() });
 }, env as unknown as Record<string, unknown>);
 
 function headers() { return { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }; }

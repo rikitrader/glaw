@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "test": "node --test tests/**/*.test.ts",
-    "typecheck": "../../control-plane/node_modules/.bin/tsc --noEmit",
+    "typecheck": "tsc --noEmit",
     "intake:validate": "node scripts/validate-intake.mjs intake/venezuela-dollarization.json",
     "intake:start": "node scripts/start-intake.mjs",
     "source:acquire": "node scripts/acquire-source.mjs",
