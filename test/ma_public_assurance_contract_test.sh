@@ -11,8 +11,12 @@ catalog = json.loads((root / "lib/lane-catalog.json").read_text())
 missing = []
 for dept, entries in catalog["departments"].items():
     for item in entries:
-        path = root / "seats" / item["seat"] / "SKILL.md"
-        if not path.exists(): missing.append(str(path))
+        # an install name glaw-X is either a vendored seat (seats/glaw-X) or a top-level skill (X/)
+        seat = item["seat"]
+        path = root / "seats" / seat / "SKILL.md"
+        if not path.exists() and seat.startswith("glaw-"):
+            path = root / seat[len("glaw-"):] / "SKILL.md"
+        if not path.exists(): missing.append(f"{seat}: no seats/{seat}/SKILL.md or top-level skill")
         else:
             text = path.read_text()
             if f"name: {item['seat']}" not in text: missing.append(f"name mismatch: {path}")

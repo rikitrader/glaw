@@ -170,8 +170,15 @@ EOF
       if [ -n "$set" ]; then
         # HARD-GATE ENFORCEMENT: block advance to a guarded stage unless its gate is clear.
         local gate; gate="$(dirname "$0")/glaw-gate"
-        local gate_out; gate_out="$(mktemp "${TMPDIR:-/tmp}/glaw-gate.XXXXXX")"
-        if [ -x "$gate" ] && ! "$gate" check "$set" "$slug" >"$gate_out" 2>&1; then
+        # Fail closed: no checker, no advance. A missing or non-executable glaw-gate must
+        # never let a matter skip its compliance gates.
+        if [ ! -f "$gate" ] || [ ! -x "$gate" ]; then
+          echo "Refusing to advance: compliance checker $gate is missing or not executable." >&2
+          return 1
+        fi
+        local gate_out; gate_out="$(mktemp "${TMPDIR:-/tmp}/glaw-gate.XXXXXX")" || {
+          echo "Refusing to advance: cannot create a temp file for the gate check." >&2; return 1; }
+        if ! "$gate" check "$set" "$slug" >"$gate_out" 2>&1; then
           if [ "$force" = "--force" ]; then
             cat "$gate_out" >&2; rm -f "$gate_out"
             echo "Refusing to force a guarded compliance gate. Run the owning gate command first." >&2

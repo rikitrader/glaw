@@ -27,6 +27,30 @@ elif [ "$(readlink "$ROOT/glaw" 2>/dev/null || true)" = "$SRC" ]; then
 else
   echo "  /glaw (existing install kept)"
 fi
+# One canonical definition per install name. A vendored seat seats/glaw-X and a top-level
+# skill X/ both install as /glaw-X; if both exist the install would silently keep one and
+# drop the other, so refuse and name both files instead.
+conflicts=0
+if [ -d "$SRC/seats" ]; then
+  for d in "$SRC"/seats/glaw-*/; do
+    [ -f "$d/SKILL.md" ] || continue
+    seat="$(basename "$d")"
+    top="$SRC/${seat#glaw-}/SKILL.md"
+    if [ -f "$top" ]; then
+      conflicts=$((conflicts+1))
+      if cmp -s "$top" "$d/SKILL.md"; then
+        echo "CONFLICT: /$seat is defined twice (identical copies): ${top#$SRC/} and seats/$seat/SKILL.md" >&2
+      else
+        echo "CONFLICT: /$seat is defined twice with DIFFERENT content: ${top#$SRC/} and seats/$seat/SKILL.md" >&2
+      fi
+    fi
+  done
+fi
+if [ "$conflicts" -gt 0 ]; then
+  echo "glaw-setup: $conflicts install-name conflict(s); keep one canonical definition per name and remove the other. No /glaw-* commands were installed." >&2
+  exit 1
+fi
+
 count=0
 for d in "$SRC"/*/; do
   name="$(basename "$d")"
