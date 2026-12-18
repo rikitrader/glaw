@@ -1,0 +1,11 @@
+# Directories allowed to carry a package manifest (package.json / lockfile / requirements.txt /
+# pyproject.toml). These are separate JavaScript side apps with their own build and deploy.
+# The GLAW core (bin/, lib/, seats/, every skill folder) stays zero-dependency: any manifest
+# outside the directories below fails CI. Add a directory here only with a reason.
+control-plane                                  # Astro control-plane UI (Cloudflare)
+departments/hanke-economics                    # Hanke department node test suite
+departments/property-claims                    # property-claims department tooling
+training-gym                                   # training-gym harness
+workers/glaw-global-judicial-mesh              # judicial-mesh Worker (Hono, zod)
+workers/glaw-global-judicial-mesh/dashboard    # judicial-mesh dashboard (Astro)
+x402                                           # x402 payments Worker

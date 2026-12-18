@@ -16,11 +16,7 @@ jobs:
           python-version: '3.12'
 
       - name: Syntax check (no deps)
-        run: |
-          set -e
-          for f in bin/glaw bin/glaw-setup bin/glaw-doctor bin/glaw-bookkeeping-doctor bin/glaw-preamble.sh; do bash -n "$f"; done
-          for f in bin/*; do head -1 "$f" | grep -q 'python' && python3 -m py_compile "$f" || true; done
-          echo "syntax OK"
+        run: bash scripts/ci/syntax-check.sh .
 
       - name: Deploy skills + run glaw-doctor (core mode)
         run: |
@@ -42,7 +38,10 @@ jobs:
           done
 
       - name: Zero third-party package guard
+        # allowed side-app manifests: scripts/ci/package-manifest-allowlist.txt
+        run: bash scripts/ci/dependency-guard.sh .
+
+      - name: Full regression suite (every test/*.sh, isolated state)
         run: |
-          set -e
-          ! find . \( -name requirements.txt -o -name pyproject.toml -o -name package.json -o -name package-lock.json -o -name yarn.lock -o -name pnpm-lock.yaml \) -print | grep -q .
-          ! grep -rIE '^\s*(from|import)\s+(pydantic|pandas|lxml|defusedxml|pypdf|PyPDF2|pypdfium2|litellm|polars|fastapi|uvicorn|google|googleapiclient|openpyxl|docxtpl|eyecite|jsonschema|juriscraper|requests)\b' bin lib federal-trial-counsel seats docx
+          sudo apt-get update -qq && sudo apt-get install -y -qq ripgrep
+          bash test/run-all.sh
