@@ -11,8 +11,8 @@
     "db:migrate:local": "wrangler d1 migrations apply GLAW_DB --local --config wrangler.local.jsonc",
     "db:seed:local": "wrangler d1 execute GLAW_DB --local --file=db/seed/local.sql --config wrangler.local.jsonc",
     "db:apply:local": "wrangler d1 migrations apply GLAW_DB --local --config wrangler.local.jsonc",
-    "test:local": "node scripts/local-smoke.mjs"
-    ,"test:operations": "node ../evals/operations/restore-test.mjs && node ../evals/operations/chaos-report.mjs && node ../evals/operations/siem-trace-evidence.mjs && node ../evals/operations/rollback-rehearsal.mjs && node ../evals/operations/load-report.mjs"
+    "test:local": "node scripts/local-smoke.mjs",
+    "test:operations": "node ../evals/operations/restore-test.mjs && node ../evals/operations/chaos-report.mjs && node ../evals/operations/siem-trace-evidence.mjs && node ../evals/operations/rollback-rehearsal.mjs && node ../evals/operations/load-report.mjs"
   },
   "dependencies": {
     "@astrojs/cloudflare": "latest",
@@ -26,5 +26,8 @@
     "@astrojs/check": "^0.9.10",
     "typescript": "latest",
     "wrangler": "latest"
+  },
+  "overrides": {
+    "css-what": "^8.1.0"
   }
 }
